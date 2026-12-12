@@ -125,14 +125,16 @@ export async function getBrodieNationGallery() {
 				!file.name.startsWith("2026-"),
 		)
 		.map((file) => ({
-			src:
+			src: new URL(
 				file.formats?.medium?.url ||
-				file.formats?.small?.url ||
-				file.url,
+					file.formats?.small?.url ||
+					file.url,
+				STRAPI_URL,
+			).toString(),
 			alt:
 				file.alternativeText ||
 				file.name.replace(/\.[^.]+$/, "").replace(/[-_]+/g, " "),
-			fullSrc: file.url,
+			fullSrc: new URL(file.url, STRAPI_URL).toString(),
 			width: file.width || 1200,
 			height: file.height || 900,
 		}));
