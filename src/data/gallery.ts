@@ -4,6 +4,7 @@ export interface GalleryImage {
 }
 
 export interface GalleryCollection {
+	id: string;
 	title: string;
 	location: string;
 	year: string;
@@ -13,6 +14,7 @@ export interface GalleryCollection {
 
 export const galleryCollections: GalleryCollection[] = [
 	{
+		id: "brodienation",
 		title: "BrodieNation",
 		location: "Carnation, WA",
 		year: "Summer archive",
@@ -33,6 +35,7 @@ export const galleryCollections: GalleryCollection[] = [
 		],
 	},
 	{
+		id: "summer-sessions",
 		title: "Summer Sessions",
 		location: "Snoqualmie Valley",
 		year: "Live, outside",
@@ -53,6 +56,7 @@ export const galleryCollections: GalleryCollection[] = [
 		],
 	},
 	{
+		id: "the-room",
 		title: "The Room",
 		location: "North Bend & beyond",
 		year: "Selected nights",

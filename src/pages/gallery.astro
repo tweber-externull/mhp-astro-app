@@ -1,11 +1,20 @@
 ---
 import Layout from "../layouts/Layout.astro";
+import { galleryCollections } from "../data/gallery";
 import { getBrodieNationGallery } from "../data/strapi";
 
-const images = await getBrodieNationGallery();
-const showAll = Astro.url.searchParams.get("view") === "all";
-const featuredImages = images.slice(0, 3);
-const archiveImages = showAll ? images.slice(3) : [];
+const brodieNationImages = await getBrodieNationGallery();
+const collections = galleryCollections.map((collection) => ({
+	...collection,
+	images: collection.id === "brodienation"
+		? brodieNationImages
+		: collection.images.map((image) => ({ ...image, fullSrc: image.src, width: undefined, height: undefined })),
+}));
+const selectedCollection = collections.find(
+	(collection) => collection.id === (Astro.url.searchParams.get("gallery") || "brodienation"),
+);
+const showAll = Astro.url.searchParams.get("view") === "all" && !!selectedCollection;
+const visibleCollections = showAll ? [selectedCollection] : collections;
 ---
 
 <Layout title="Morgan Henley Presents | Gallery">
@@ -14,36 +23,37 @@ const archiveImages = showAll ? images.slice(3) : [];
 			<div>
 				{
 					showAll ? (
-						<h1>BrodieNation</h1>
+						<h1>{selectedCollection?.title}</h1>
 					) : (
 						<h1>Featured<br /><em>Galleries</em></h1>
 					)
 				}
 			</div>
-			<p class="heading-note">Photos from the people, stages, and long summer nights that make BrodieNation what it is.</p>
+			<p class="heading-note">Photos from the people, stages, and long summer nights that make these shows what they are.</p>
 		</header>
 
 		<div class="collection-list">
-			<section class="collection" aria-labelledby="brodienation-heading">
+			{visibleCollections.map((collection) => (
+			<section class="collection" aria-labelledby={`${collection.id}-heading`}>
 				<div class="collection-meta">
-					<p class="eyebrow">Carnation, WA</p>
-					<h2 id="brodienation-heading">BrodieNation</h2>
-					<p class="collection-location">Summer archive</p>
-					<p class="collection-description">A little gem of a micro music festival, built around big-hearted people and loud guitars.</p>
+					<p class="eyebrow">{collection.location}</p>
+					<h2 id={`${collection.id}-heading`}>{collection.title}</h2>
+					<p class="collection-location">{collection.year}</p>
+					<p class="collection-description">{collection.description}</p>
 					<p class="photo-count">
-						{images.length} photographs
+						{collection.images.length} photographs
 					</p>
 					{
-						images.length > 3 && (
-							<a class="archive-link" href={showAll ? "/gallery" : "/gallery?view=all"}>
-								{showAll ? "← Back to featured" : `View all ${images.length} photos →`}
+						(showAll || collection.images.length > 3) && (
+							<a class="archive-link" href={showAll ? "/gallery" : collection.id === "brodienation" ? "/gallery?view=all" : `/gallery?view=all&gallery=${encodeURIComponent(collection.id)}`}>
+								{showAll ? "← Back to featured" : `View all ${collection.images.length} photos →`}
 							</a>
 						)
 					}
 				</div>
 				<div class="photo-grid">
 					{
-						featuredImages.length > 0 ? featuredImages.map((image, imageIndex) => (
+						collection.images.length > 0 ? collection.images.slice(0, 3).map((image, imageIndex) => (
 									<button
 										class={`photo photo-${imageIndex + 1}`}
 										type="button"
@@ -57,20 +67,20 @@ const archiveImages = showAll ? images.slice(3) : [];
 											alt={image.alt}
 											width={image.width}
 											height={image.height}
-							loading="eager"
+											loading={collection.id === "brodienation" ? "eager" : "lazy"}
 											decoding="async"
 										/>
 										<span class="photo-index">{String(imageIndex + 1).padStart(2, "0")}</span>
 									</button>
 								)) : (
-							<p class="empty-state">No BrodieNation photographs are available right now.</p>
+							<p class="empty-state">No {collection.title} photographs are available right now.</p>
 						)
 					}
 				</div>
 				{
-					archiveImages.length > 0 && (
-						<div class="archive-grid" aria-label="Full BrodieNation photo archive">
-							{archiveImages.map((image, imageIndex) => (
+					showAll && collection.images.length > 3 && (
+						<div class="archive-grid" aria-label={`Full ${collection.title} photo archive`}>
+							{collection.images.slice(3).map((image, imageIndex) => (
 								<button
 									class="photo"
 									type="button"
@@ -94,6 +104,7 @@ const archiveImages = showAll ? images.slice(3) : [];
 					)
 				}
 			</section>
+			))}
 		</div>
 
 		<div class="lightbox" data-lightbox aria-hidden="true">
@@ -106,14 +117,14 @@ const archiveImages = showAll ? images.slice(3) : [];
 	</main>
 </Layout>
 
-<script lang="ts">
+<script>
 	const lightbox = document.querySelector<HTMLElement>("[data-lightbox]");
 	const lightboxImage = document.querySelector<HTMLImageElement>("[data-lightbox-image]");
 	const lightboxCaption = document.querySelector<HTMLElement>("[data-lightbox-caption]");
 	const closeButton = document.querySelector<HTMLButtonElement>("[data-close-lightbox]");
 	const previousButton = document.querySelector<HTMLButtonElement>("[data-previous-image]");
 	const nextButton = document.querySelector<HTMLButtonElement>("[data-next-image]");
-	const photos = Array.from(document.querySelectorAll<HTMLButtonElement>("[data-full-image]"));
+	let photos: HTMLButtonElement[] = [];
 	let activeIndex = 0;
 
 	function closeLightbox() {
@@ -136,9 +147,10 @@ const archiveImages = showAll ? images.slice(3) : [];
 		document.body.style.overflow = "hidden";
 	}
 
-	photos.forEach((photo, index) => {
+	document.querySelectorAll<HTMLButtonElement>("[data-full-image]").forEach((photo) => {
 		photo.addEventListener("click", () => {
-			showImage(index);
+			photos = Array.from(photo.closest(".collection")?.querySelectorAll<HTMLButtonElement>("[data-full-image]") || []);
+			showImage(photos.indexOf(photo));
 			closeButton?.focus();
 		});
 	});
