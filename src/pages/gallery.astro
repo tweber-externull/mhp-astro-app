@@ -57,7 +57,7 @@ const archiveImages = showAll ? images.slice(3) : [];
 											alt={image.alt}
 											width={image.width}
 											height={image.height}
-											loading={imageIndex < 6 ? "eager" : "lazy"}
+							loading="eager"
 											decoding="async"
 										/>
 										<span class="photo-index">{String(imageIndex + 1).padStart(2, "0")}</span>
